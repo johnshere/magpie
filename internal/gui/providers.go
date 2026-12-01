@@ -3837,13 +3837,19 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 	mux.HandleFunc("GET /api/login/usage", func(rw http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 		defer cancel()
-		// and each account's daily check-in, for its row's Check in now
+		// and each account's daily check-in, for its row's Check in now,
+		// and when each window began, for the time gone by on its meter
+		// (fysly on X)
 		agent := r.URL.Query().Get("agent")
-		writeJSON(rw, provider.LoginCheckins(agent, provider.WithCapped(provider.LoginUsageShown(ctx, agent))))
+		writeJSON(rw, provider.LoginCheckins(agent, provider.WithWindowStartsOf(provider.WithCapped(provider.LoginUsageShown(ctx, agent)), usage.Clock())))
 	})
 	// Switching the account an agent is signed in to, among those magpie
 	// remembers, and forgetting one.
 	mux.HandleFunc("POST /api/login/{action}", func(rw http.ResponseWriter, r *http.Request) {
+		if r.PathValue("action") == "forget-many" {
+			forgetSelectedLogins(rw, r)
+			return
+		}
 		var in struct{ Agent, User string }
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			fail(rw, err)
@@ -4460,6 +4466,34 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 		}
 		rw.WriteHeader(http.StatusNoContent)
 	})
+}
+
+func forgetSelectedLogins(rw http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Agent string
+		Users []string
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(rw, r.Body, 1<<20)).Decode(&in); err != nil {
+		fail(rw, err)
+		return
+	}
+	var results []provider.LoginRemoval
+	moved, err := agent.Reseat(func() (err error) {
+		results, err = provider.ForgetSelectedLogins(in.Agent, in.Users)
+		return err
+	})
+	if err != nil {
+		fail(rw, err)
+		return
+	}
+	agent.SyncCatalogSoon()
+	st := providersState()
+	st.Moved = moved
+	writeJSON(rw, struct {
+		Providers providersJSON           `json:"providers"`
+		Results   []provider.LoginRemoval `json:"results"`
+	}{st, results})
+	keepProviders(st)
 }
 
 // testRuns: the provider tests under way by the name the window gave each
