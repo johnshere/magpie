@@ -73,7 +73,7 @@ if errorlevel 1 (
 del /q "%OUT%" >nul 2>&1
 start "" "%TARGET%"
 echo ==^> done
-pause
+rem 成功时立刻关窗，失败才停在 :fail 里让人看
 exit /b 0
 
 :fail
