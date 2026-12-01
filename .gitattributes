@@ -4,3 +4,6 @@
 # checkout with autocrlf on gave them CRLF and four went red (#1827).
 # internal/agent/testdata/.gitattributes keeps its real CRLF bytes.
 * text=auto eol=lf
+# The build script is run by cmd.exe, which wants CRLF: `goto` misreads a
+# label whose line ends in LF.
+*.cmd text eol=crlf
