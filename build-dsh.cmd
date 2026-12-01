@@ -51,7 +51,7 @@ if errorlevel 1 (
 )
 
 echo ==^> build
-"%GO%" build -tags production -trimpath -ldflags "-s -w -X main.version=%VERSION%" -o "%OUT%" .
+"%GO%" build -tags production -trimpath -ldflags "-s -w -H windowsgui -X main.version=%VERSION%" -o "%OUT%" .
 if errorlevel 1 (
     echo !! build failed, nothing installed
     goto fail
@@ -73,7 +73,7 @@ if errorlevel 1 (
 del /q "%OUT%" >nul 2>&1
 start "" "%TARGET%"
 echo ==^> done
-rem 成功时立刻关窗，失败才停在 :fail 里让人看
+pause
 exit /b 0
 
 :fail
