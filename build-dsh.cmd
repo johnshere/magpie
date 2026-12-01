@@ -7,7 +7,14 @@ rem 任一步失败立即停，不替换。
 
 set "GO=E:\Workspace\00-dashboard\.dsh\temp\go1.27.4\go\bin\go.exe"
 set "BUILDCACHE=E:\Workspace\00-dashboard\.dsh\temp"
-set "VERSION=0.1.9999+dsh.1"
+rem 真实的基线上游版本，取自 git describe：v0.1.5290 -> 0.1.5290
+git describe --tags --abbrev=0 > "%BUILDCACHE%\magpie-base.txt" 2>nul
+set /p BASE=<"%BUILDCACHE%\magpie-base.txt"
+del "%BUILDCACHE%\magpie-base.txt" >nul 2>&1
+set "STRIPPED=%BASE:v=%"
+if not defined STRIPPED set "STRIPPED=unknown"
+rem 0.1.9999 在最前面，压住更新器；真实版本跟在后面
+set "VERSION=0.1.9999+dsh.1.v%STRIPPED%"
 set "TARGET=E:\Downloads\magpie-windows-amd64.exe"
 set "OUT=%BUILDCACHE%\magpie-dsh-%RANDOM%.exe"
 
