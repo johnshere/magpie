@@ -43,11 +43,28 @@ if errorlevel 1 (
 )
 
 echo ==^> merge upstream/main
-git merge upstream/main --no-edit
+git merge --no-commit --no-edit upstream/main
 if errorlevel 1 (
-    git merge --abort >nul 2>&1
-    echo !! merge conflict: fix it in internal/sessions/transcript.go, then run again
-    goto fail
+    git rev-parse -q --verify MERGE_HEAD >nul 2>&1
+    if errorlevel 1 (
+        echo !! merge failed: not a conflict
+        goto fail
+    )
+    echo ==^> resolve the dsh patch
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0resolve-dsh-merge.ps1"
+    if errorlevel 1 (
+        git merge --abort >nul 2>&1
+        echo !! conflict outside the dsh patch: merge aborted, nothing built
+        goto fail
+    )
+)
+git rev-parse -q --verify MERGE_HEAD >nul 2>&1
+if not errorlevel 1 (
+    git commit --no-edit
+    if errorlevel 1 (
+        echo !! merge commit failed
+        goto fail
+    )
 )
 
 echo ==^> build
