@@ -37,7 +37,6 @@ func listedAgents(t *testing.T) []string {
 // without one being filed.
 var noTranscriptYet = map[string]string{
 	"cline": "messages.json not read as a transcript",
-	"grok":  "updates.jsonl not read as a transcript",
 	"droid": "not read as a transcript",
 	"alma":  "database rows",
 }
